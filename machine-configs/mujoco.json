@@ -1,34 +1,364 @@
 {
+  "components": [
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "floor_texture": "textures/concrete.png",
+        "props": [
+          {
+            "color": [
+              0.8,
+              0.1,
+              0.05
+            ],
+            "mass": 0.2,
+            "name": "hot_sauce",
+            "position": [
+              0.45,
+              0,
+              0.231
+            ],
+            "scale": [
+              1,
+              1,
+              4
+            ],
+            "size": 0.04,
+            "static_friction": 1.5,
+            "type": "cylinder"
+          },
+          {
+            "color": [
+              0.9,
+              0.6,
+              0.1
+            ],
+            "mass": 0.12,
+            "name": "spice_jar",
+            "position": [
+              0.45,
+              0.06,
+              0.811
+            ],
+            "scale": [
+              1,
+              1,
+              2.857
+            ],
+            "size": 0.035,
+            "static_friction": 1.5,
+            "type": "cylinder"
+          },
+          {
+            "color": [
+              0.4,
+              0.2,
+              0.7
+            ],
+            "mass": 0.1,
+            "name": "protein_bar_box",
+            "orientation_wxyz": [
+              0.99363,
+              0,
+              0,
+              -0.11268
+            ],
+            "position": [
+              0.45,
+              -0.06,
+              1.596
+            ],
+            "scale": [
+              2,
+              1,
+              5
+            ],
+            "size": 0.03,
+            "static_friction": 1.5,
+            "type": "cube"
+          }
+        ]
+      },
+      "model": "viam-labs:mujoco-sim:world",
+      "name": "sim-world"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "color": [
+          0.55,
+          0.4,
+          0.28
+        ],
+        "world": "sim-world"
+      },
+      "frame": {
+        "geometry": {
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": -10
+          },
+          "type": "box",
+          "x": 300,
+          "y": 800,
+          "z": 20
+        },
+        "parent": "world",
+        "translation": {
+          "x": 550,
+          "y": 0,
+          "z": 150
+        }
+      },
+      "model": "viam-labs:mujoco-sim:obstacle",
+      "name": "shelf-low"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "color": [
+          0.55,
+          0.4,
+          0.28
+        ],
+        "world": "sim-world"
+      },
+      "frame": {
+        "geometry": {
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": -10
+          },
+          "type": "box",
+          "x": 300,
+          "y": 800,
+          "z": 20
+        },
+        "parent": "world",
+        "translation": {
+          "x": 550,
+          "y": 0,
+          "z": 760
+        }
+      },
+      "model": "viam-labs:mujoco-sim:obstacle",
+      "name": "shelf-mid"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "color": [
+          0.55,
+          0.4,
+          0.28
+        ],
+        "world": "sim-world"
+      },
+      "frame": {
+        "geometry": {
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": -10
+          },
+          "type": "box",
+          "x": 300,
+          "y": 800,
+          "z": 20
+        },
+        "parent": "world",
+        "translation": {
+          "x": 550,
+          "y": 0,
+          "z": 1520
+        }
+      },
+      "model": "viam-labs:mujoco-sim:obstacle",
+      "name": "shelf-top"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "color": [
+          0.45,
+          0.32,
+          0.22
+        ],
+        "world": "sim-world"
+      },
+      "frame": {
+        "geometry": {
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": 800
+          },
+          "type": "box",
+          "x": 20,
+          "y": 800,
+          "z": 1600
+        },
+        "parent": "world",
+        "translation": {
+          "x": 710,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:mujoco-sim:obstacle",
+      "name": "shelf-back"
+    },
+    {
+      "api": "rdk:component:generic",
+      "attributes": {
+        "color": [
+          0.3,
+          0.5,
+          0.8
+        ],
+        "world": "sim-world"
+      },
+      "frame": {
+        "geometry": {
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": -350
+          },
+          "type": "box",
+          "x": 250,
+          "y": 250,
+          "z": 700
+        },
+        "parent": "world",
+        "translation": {
+          "x": 250,
+          "y": -260,
+          "z": 700
+        }
+      },
+      "model": "viam-labs:mujoco-sim:obstacle",
+      "name": "handover-table"
+    },
+    {
+      "api": "rdk:component:arm",
+      "attributes": {
+        "flange_site": "flange",
+        "max_joint_deg_s": 90,
+        "mjcf": "${packages.archive.reach-arm-model}/reach_arm.xml",
+        "move_timeout_sec": 30.5,
+        "visual_models": true,
+        "world": "sim-world"
+      },
+      "frame": {
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "th": 0,
+            "x": 0,
+            "y": 0,
+            "z": 1
+          }
+        },
+        "parent": "world",
+        "translation": {
+          "x": 150,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:mujoco-sim:arm",
+      "name": "reach-arm"
+    },
+    {
+      "api": "rdk:component:gripper",
+      "attributes": {
+        "actuator": "gripper",
+        "closed": -0.17,
+        "mount": "reach-arm",
+        "open": 1.4,
+        "world": "sim-world"
+      },
+      "frame": {
+        "parent": "reach-arm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "model": "viam-labs:mujoco-sim:gripper",
+      "name": "reach-gripper"
+    },
+    {
+      "api": "rdk:component:camera",
+      "attributes": {
+        "fov_deg": 62,
+        "height": 720,
+        "position": [
+          -0.55,
+          1.35,
+          1.25
+        ],
+        "target": [
+          0.3,
+          -0.2,
+          0.82
+        ],
+        "width": 1280,
+        "world": "sim-world"
+      },
+      "model": "viam-labs:mujoco-sim:camera",
+      "name": "scene-cam"
+    }
+  ],
+  "fragments": [
+    {
+      "id": "7cd2adb4-38a7-431b-a511-70176b5d9ede"
+    }
+  ],
   "modules": [
     {
-      "type": "registry",
-      "name": "viam-labs_mujoco-sim",
       "module_id": "viam-labs:mujoco-sim",
+      "name": "viam-labs_mujoco-sim",
+      "type": "registry",
       "version": "latest"
     },
     {
-      "type": "registry",
-      "name": "hackathons_reach-simjam",
       "module_id": "hackathons:reach-simjam",
+      "name": "hackathons_reach-simjam",
+      "type": "registry",
       "version": "latest"
     }
   ],
-  "components": [
+  "packages": [
     {
-      "name": "sim-world",
-      "api": "rdk:component:generic",
-      "model": "viam-labs:mujoco-sim:world",
-      "attributes": {}
+      "name": "reach-arm-model",
+      "package": "6d6c7293-bc67-43e4-9c8b-31c76aac27d3/reach-arm-model",
+      "type": "archive",
+      "version": "0.0.1"
     }
   ],
   "services": [
     {
-      "name": "simjam-test",
-      "api": "rdk:service:generic",
-      "model": "hackathons:reach-simjam:simjam-test",
+      "api": "rdk:service:world_state_store",
       "attributes": {
         "world": "sim-world"
-      }
+      },
+      "model": "viam-labs:mujoco-sim:world_state",
+      "name": "world-state"
+    },
+    {
+      "api": "rdk:service:generic",
+      "attributes": {
+        "arm": "reach-arm",
+        "gripper": "reach-gripper",
+        "world": "sim-world"
+      },
+      "model": "hackathons:reach-simjam:simjam-test",
+      "name": "simjam-test"
     }
   ]
 }
