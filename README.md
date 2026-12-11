@@ -3,15 +3,22 @@
 REACH is an assistive robot that fetches groceries from shelves for shoppers with
 limited reach or dexterity: an SO-101 arm on a vertical telescoping mast, covering
 shelves from about 6 to 60 in (150 to 1520 mm). In this MuJoCo scene, a supermarket
-aisle, three target items stand on a three-shelf gondola among shelf stock. On `run`, REACH raises the mast to the requested item's shelf,
-grasps it, verifies the grasp and sets it on a handover table. A passing run leaves the
-item standing on the table with every other item untouched. This is capability Level 4,
-autonomous retrieval.
+aisle, three target items stand on a three-shelf gondola among shelf stock.
 
-- Simulator: MuJoCo on a laptop (module built for darwin/arm64 and linux/amd64)
-- Module: `hackathons:reach-simjam` (service model `hackathons:reach-simjam:simjam-test`)
-- Team: REACH senior design team
-- Video: not recorded yet
+On `run`, REACH:
+
+1. raises the mast to the requested item's shelf and grasps it;
+2. verifies the grasp and sets the item on a handover table.
+
+With `{"use_vision": true}`, it first finds the item with a camera.
+
+A passing run leaves the item standing on the table with every other item untouched.
+In the Sim Jam's capability levels this is Level 4, autonomous retrieval: the robot
+raises the mast, grasps and verifies the item itself, with no human in the loop.
+
+- Simulator: MuJoCo on a laptop (Apple-silicon Mac or Linux x86-64)
+- Module: `hackathons:reach-simjam`, release 0.0.9; the config uses `latest`
+- Team: REACH
 
 The real robot is designed around ROS 2 and LeRobot, on a 17.5 x 14 in differential-drive base
 with a 3-stage mast at its front. This simulation uses Viam and MuJoCo to test the
@@ -19,30 +26,50 @@ retrieval behaviour; it is not the final architecture.
 
 ## Run it
 
-You need a Viam account and an Apple-silicon Mac or a Linux (x86-64) computer.
+You need a free Viam account and an Apple-silicon Mac or a Linux (x86-64) computer.
+Everything else (the simulator module, this module and the arm model) downloads from the
+Viam Registry, where all of it is public.
 
-1. Install viam-server.
-   - Mac, with [Homebrew](https://brew.sh): `brew tap viamrobotics/brews && brew install viam-server`.
-     On a recent Homebrew, run `brew trust viamrobotics/brews` first.
-   - Linux: follow the machine's setup page in the Viam app.
-2. Create a machine in the Viam app. In its CONFIGURE tab, switch to the JSON view, paste
+1. **Install viam-server.**
+   - Mac, with [Homebrew](https://brew.sh). Recent Homebrew refuses third-party formulas
+     until you trust them; this is the exact sequence that works:
+     ```sh
+     brew tap viamrobotics/brews
+     brew trust viamrobotics/brews        # trusts viam-server and its nlopt-static dependency
+     brew install viam-server
+     ```
+   - Linux: on your machine's page in the Viam app, open the setup instructions, choose
+     Linux and follow its install step.
+2. **Create a machine and paste the config.** In the [Viam app](https://app.viam.com),
+   create a machine, open its CONFIGURE tab, switch to JSON, replace everything with
    [`machine-configs/mujoco.json`](machine-configs/mujoco.json) and Save.
-   - Delete the `"fragments"` entry if your machine isn't in the Sim Jam (Hackathons)
-     organization. It only keeps the event's machine marked busy.
-3. On the machine's setup page, download its config file (for example to
-   `~/Downloads/viam-<machine>.json`). Then, in two Terminal tabs:
+   - If Save reports an error about a fragment, delete the `"fragments"` block and save
+     again. It only belongs to the event's own machine.
+3. **Download the machine's config file.** On the machine's page, open the setup
+   instructions, choose your platform (macOS or Linux), and download the config file
+   from the step that offers it.
+   - The file is named after the machine, for example `viam-my-reach-main.json`.
+4. **Start the simulator.** In a terminal, run this, replacing the path with the file you
+   just downloaded:
    ```sh
-   viam-server -config ~/Downloads/viam-<machine>.json
-   caffeinate -d          # keeps the Mac awake while the sim runs
+   viam-server -config ~/Downloads/viam-my-reach-main.json
    ```
-4. Wait until the LOGS tab shows the `hackathons_reach-simjam` module "Registering API and
-   model" and every resource is ready.
+   - Keep that terminal open for the whole session: the simulation runs inside it.
+   - On a Mac, also run `caffeinate -d` in a second terminal tab. If the Mac sleeps, the
+     simulation pauses and a run in progress fails.
+5. **Wait until it's ready.**
    - The first start downloads the mujoco-sim module (about 250 MB), this module and the
-     `reach-arm-model` package (6 MB), which takes a few minutes.
-   - Later starts take about 30 s.
+     `reach-arm-model` package (6 MB); that takes a few minutes. Later starts take about 30 s.
+   - It's ready when the CONFIGURE tab shows no red error on any card, and the LOGS tab
+     shows `hackathons_reach-simjam` "Registering API and model" with no errors after it.
 
-The scene appears in the machine's 3D SCENE tab. The `scene-cam` camera shows the whole
-aisle; `shelf-cam` is the RGB-D camera vision uses.
+### Watch it
+
+- **3D SCENE tab**: the arm and the shelves come from the frame system. The items, which
+  move, come from the `world-state` service, so keep it in the config.
+- **CONTROL tab, `scene-cam` card**: a camera view of the whole aisle; start its stream to
+  watch a fetch.
+- **CONTROL tab, `shelf-cam` card**: the RGB-D camera vision uses.
 
 ## The scene
 
@@ -67,16 +94,18 @@ The decor costs nothing in speed: the sim keeps a real-time factor of 0.999.
 
 ## Run the task
 
-Send these to the `simjam-test` service, from the service's DoCommand box in the
-CONFIGURE tab or from any Viam SDK:
+Send these to the `simjam-test` service. In the CONFIGURE tab, expand the `simjam-test`
+card, open its test panel (DoCommand), paste the JSON and press Execute. You can also
+call it from any Viam SDK. `run` blocks for 15 to 35 s while the robot works, then
+returns.
 
 | Command | Returns |
 | --- | --- |
 | `{"command": "reset"}` | Shuffles the items, picks one to fetch: `{"reset": true, "requested": ..., "layout": {...}}` |
-| `{"command": "reset", "seed": 101}` | The same layout and request every time, for demos |
+| `{"command": "reset", "seed": 101}` | The same layout and request every time. Seed 101 is the demo layout. |
 | `{"command": "run"}` | Fetches the requested item: `{"passed": ..., "summary": ..., "metrics": {...}}` |
 | `{"command": "run", "item": "hot_sauce"}` | Fetches a named item instead |
-| `{"command": "run", "use_vision": true}` | Finds the item with `shelf-cam` instead of the sim's ground truth (see Vision) |
+| `{"command": "run", "use_vision": true}` | Finds the item with `shelf-cam` first, and plans from what it sees (see Vision) |
 | `{"command": "locate", "item": "spice_jar"}` | Vision only, no motion: where `shelf-cam` sees the item, against the truth |
 | `{"command": "status"}` | The last `run` result |
 
@@ -101,6 +130,8 @@ The task is `run_task` in [`src/models/simjam_test.py`](src/models/simjam_test.p
 The arm is driven in joint space with the analytic IK in
 [`src/models/reach_ik.py`](src/models/reach_ik.py). Each step is a named helper:
 
+0. **locate** (only with `use_vision`): with the arm at home, find the item in one
+   `shelf-cam` frame (see Vision).
 1. **open, raise_mast**: open the gripper; raise the mast so the shoulder sits a little
    below the item, with the arm still tucked.
 2. **pre_grasp, grasp**: stop 80 mm in front of the item, then slide in with the jaws
@@ -146,8 +177,8 @@ shelf, and shuffles the other two items between the mid and top shelves.
 
 ## Vision
 
-With `"use_vision": true`, REACH finds the item itself, standing in for the real robot's
-camera. With the arm at home, it takes one RGB-D frame from `shelf-cam`, a fixed camera
+With `{"use_vision": true}`, `run` finds the item itself, standing in for the real
+robot's camera. With the arm at home, it takes one RGB-D frame from `shelf-cam`, a fixed camera
 behind and to the left of the robot that sees all three shelves.
 [`src/models/vision.py`](src/models/vision.py) then:
 
@@ -157,8 +188,19 @@ behind and to the left of the robot that sees all three shelves.
 3. takes the largest blob and turns its median depth and top edge into the item's centre
    in world millimetres.
 
-The grasp is then planned from that position. Without `use_vision`, REACH plans from
-the sim's ground truth, the path tested most.
+The grasp is then planned from that position.
+
+**Fallback**: if vision finds nothing, fails, or lands more than 30 mm from the sim's
+pose, REACH plans from the sim's pose instead, and `metrics.vision_fallback` is `true`.
+`metrics` then also reports `vision_xyz`, `true_xyz` and `vision_error_mm`.
+
+**Why vision is off by default.** We tried it as the default (release 0.0.8, seeds 101 to
+105): 4 of 5 passed, with no fallbacks. Our bar for making vision the default was 5 of 5,
+so `run` plans from the sim's pose unless asked.
+
+The failure, seed 104, wasn't caused by vision: the same low-shelf fetch also failed with
+vision off on 0.0.9 (see Results). Every mid- and top-shelf fetch passed with vision
+(8 of 8).
 
 Measured error (vision vs `get_prop_pose`) against our 20 mm benchmark:
 
@@ -177,7 +219,10 @@ case reported `grasp missed`, which shows the grasp check working.
 
 ### Results
 
-Release 0.0.7, supermarket aisle, seeds 101-105:
+All live, on the laptop sim, in the supermarket aisle. Every run is `reset` with the seed
+shown, then `run`.
+
+**Release 0.0.7**: vision on for seeds 101-103, off for 104-105. **5 of 5 passed.**
 
 | Seed | Vision | Requested | Shelf | Passed | Time | Vision error |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -187,21 +232,48 @@ Release 0.0.7, supermarket aisle, seeds 101-105:
 | 104 | off | hot_sauce | low | yes | 24.9 s | - |
 | 105 | off | protein_bar_box | top | yes | 28.4 s | - |
 
-All five items ended upright (0 degree tilt), and no other item moved more than 0.1 mm.
-Place error was 7 to 9 mm on the mid and top shelves; the low-shelf grasp sets its item
-near the table's edge by design. Earlier, on the plain scene, 7 of 7 runs passed.
+**Release 0.0.8**: vision on by default, for all five seeds. **4 of 5 passed, 0 fallbacks.**
+
+| Seed | Requested | Shelf | Passed | Time | Vision error |
+| --- | --- | --- | --- | --- | --- |
+| 101 | spice_jar | top | yes | 35.0 s | 1.7 mm |
+| 102 | protein_bar_box | mid | yes | 15.3 s | 4.1 mm |
+| 103 | protein_bar_box | top | yes | 29.3 s | 11.7 mm |
+| 104 | hot_sauce | low | **no**: tipped on the table | 45.8 s | 4.2 mm |
+| 105 | protein_bar_box | top | yes | 28.7 s | 4.7 mm |
+
+So from release 0.0.9, vision is off by default again (see Vision).
+
+**Release 0.0.9** (vision off): seed 104, hot_sauce, low shelf: **failed**, tipped on the
+table. So the 0.0.8 failure was the low shelf, not vision.
+
+**Known limit: the low shelf is unreliable live.** Its fetch (a 60 degree pitched grasp,
+then setting the bottle down from that angle) passed 3 of 5 live attempts. It always
+passes in our offline replica, so the cause is live-only, most likely the set-down: the
+gripper opens and backs away while tilted 60 degrees. Mid- and top-shelf fetches passed
+every live run.
+
+In every passing run, the item ended upright (0 degree tilt) and no other item moved more
+than 0.1 mm. Place error was 2 to 9 mm on the mid and top shelves; the low-shelf grasp sets
+its item near the table's edge by design.
 
 ## What can go wrong
 
-- **`simjam-test` unhealthy: "model ... not registered"**: the module is still starting,
-  or two modules (a local copy and the registry one) both serve the model. Keep one.
-  Restart it by killing its process ID; viam-server starts it again.
-- **The arm doesn't load**: check that the `reach-arm-model` package downloaded (LOGS).
+- **A config error mentioning a fragment**: delete the `"fragments"` block (Run it, step 2).
+- **`simjam-test` unhealthy: "model ... not registered"**: the module is still starting.
+  Wait for "Registering API and model" in LOGS. If you also added a local copy of the
+  module, remove one of the two: both serve the same model.
+- **No arm in the scene**: check in LOGS that the `reach-arm-model` package downloaded.
   `reach-arm`'s `mjcf` must be `${packages.archive.reach-arm-model}/reach_arm.xml`.
+- **`run` fails with "joint 0 needs to be within range ... -1.6e-12"**: floating-point
+  noise on the mast in version 0.0.1 and 0.0.2. It is fixed from 0.0.3; make sure the
+  module entry says `latest`. On an old version, run `reset` and `run` again.
+- **`run` fails mid-way with "context canceled" or "not connected"**: the connection to
+  the machine dropped, or the computer slept. Run `reset` and `run` again.
 - **Editing the config mid-run** rebuilds the arm (it goes home) and fails the run.
   Run `reset` again.
-- **`use_vision` reports "not found"**: the item is outside `shelf-cam`'s pick zone, or
-  something else of its colour is there. Check with `locate`.
+- **`metrics.vision_fallback` is `true`**: vision missed or was more than 30 mm off, and
+  the fetch used the sim's pose. Check what the camera sees with `locate`.
 - **The motion planner isn't used**: for this arm it rejects even the current pose, so
   REACH uses its own joint-space IK.
 

@@ -1,18 +1,16 @@
 # REACH handoff (Sim Jam, 2026-12-11)
 
-## State (release 0.0.7, supermarket aisle)
-- `simjam-test` fetches the requested item from any shelf to the handover table, with
-  or without vision. Live on 0.0.7: seeds 101-105 all passed (101-103 with
-  `use_vision`, 104-105 without), 14.9-35.6 s, 0 deg tilt.
-- Vision (`use_vision`, `locate`): `shelf-cam` RGB-D, colour mask gated to the pick zone
-  (world x >= 390 mm, |y| <= 200 mm). Live errors 1.7-11.7 mm (benchmark 20 mm).
-- Scene: supermarket decor = 109 fixed props + lighting in sim-world (from
-  `sim/supermarket/make_supermarket.py`); real_time_factor 0.999. spice_jar is magenta
-  (was orange: too close to pale-yellow decor and the yellow arm).
-- Grasp side offset 20 mm (was 16) to tolerate vision's lateral error; IK keeps 4 mm from
-  full stretch (a near-singular top-shelf pose stalled).
-- Arm control is joint space with `src/models/reach_ik.py`; the motion planner is not used.
-- Grasp check: gripper joint angle after close + lift (empty ~ -0.17 rad).
+## State (release 0.0.9, supermarket aisle)
+- `simjam-test` fetches the requested item to the handover table. Vision is opt-in
+  (`{"use_vision": true}`), with a 30 mm fallback to the sim pose (`vision_fallback`).
+- 0.0.7: seeds 101-105 5/5 (101-103 with vision). 0.0.8 (vision default): 4/5, seed 104
+  failed. 0.0.9 (vision off): seed 104 failed again -> the LOW SHELF is flaky live (3/5
+  live passes), not vision. Mid/top shelves: every live run passed (vision 8/8).
+- Likely cause: setting the bottle down from the 60 deg pitched grip (gripper opens and
+  backs off while tilted). Fix idea: lower fully, open, then lift straight up on the mast.
+- Vision: `shelf-cam` RGB-D, colour mask gated to x >= 390 mm, |y| <= 200 mm; live errors
+  1.7-11.7 mm (benchmark 20 mm). spice_jar is magenta.
+- Grasp side offset 20 mm; IK keeps 4 mm from full stretch; motion planner not used.
 
 ## Low-shelf decision
 The collapsed shoulder (480 mm) is too high for a level gripper, so the low shelf
@@ -22,7 +20,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 
 ## How it runs now
 - viam-server: `viam-server -config ~/Downloads/viam-reach-main.json` + `caffeinate -d`.
-- Module: registry `hackathons:reach-simjam`, latest 0.0.7 (linux/amd64 + darwin/arm64),
+- Module: registry `hackathons:reach-simjam`, latest 0.0.9 (linux/amd64 + darwin/arm64),
   cloud build: `viam module build start --version <v> --from-source` (the `--wait` flag
   returned an internal error today, but the builds ran; check `viam module build list`).
   REACH uses "latest"; to make it pick up a new version, make any config change (we bump
@@ -52,8 +50,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 - Submissions close 4:30 PM.
 
 ## Remaining
-- Make the `reach-arm-model` package public in the app (no CLI flag for it).
-- README: team name and video link.
+- Low-shelf set-down fix (see State).
 - `make_supermarket.py` expects the PLAIN config as input; `machine-configs/mujoco.json`
   now already contains the decor, so re-running it as-is fails its own name check.
 - Flaky MCP/network: a few calls returned "not connected" / "context canceled"; retry.
