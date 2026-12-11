@@ -74,7 +74,7 @@ DEPTH_MM = 15.0       # flange this far past the item's centre: item deep in the
 PRE_MM = 80.0         # pre-grasp / retract distance along the approach
 LIFT_MM = 20.0        # lift off the shelf before retracting
 CARRY_UP_MM = 40.0    # carry clearance above the table top
-LETGO_CLEAR_MM = 40.0  # pitched set-down: lift the open jaws this far above the item's top before backing off
+LETGO_CLEAR_MM = 40.0  # after letting go: lift the open jaws this far above the item's top before moving sideways
 LOW_PITCHES_DEG = (60.0, 55.0, 65.0)
 PITCHED_R_MM = 175.0       # pitched grip: carried and set down this far from the pan axis ...
 PITCHED_PLACE_DEG = -75.0  # ... set down in this direction: on the table, ~40 mm in from its near edge  # angled approach for the low shelf (level gripper can't get that low)
@@ -269,22 +269,26 @@ class SimJamTest(Generic, EasyResource):
         await self.move(plan["over_table"])
 
     async def place(self, plan: dict) -> None:
-        """Lower onto the table, let go, back off.
+        """Lower onto the table, let go, leave through a keep-out zone, close, go home.
 
-        Pitched (low-shelf) grip: backing off along the 60 deg approach dragged the
-        fixed finger across the bottle and knocked it over. So after letting go, the
-        mast lifts the open jaws straight up past the item's top first, then the arm
-        backs off from up there.
+        Keep-out zone: the column above the table, up to the item's top plus
+        LETGO_CLEAR_MM. After letting go, nothing of the arm moves sideways inside it:
+        - the mast lifts the open jaws straight up past the item's top (arm frozen);
+          backing off along the 60 deg low-shelf approach used to drag the bottle over;
+        - the arm backs off at that height, then the gripper closes;
+        - the arm folds to its home shape still at that height, and only then does the
+          mast come down, with the arm tucked clear of the table.
         """
         await self.move(plan["place"])
         await self.open()
-        if plan.get("pitch"):
-            clear = (1.0 - plan["ratio"]) * plan["h"] + LETGO_CLEAR_MM
-            up = min(MAST_LIMITS_MM[1], plan["place"][0] + clear)
-            await self.move([up] + list(plan["place"][1:]))       # straight up, arm frozen
-            await self.move([up] + list(plan["back_off"][1:]))    # then back off, above the item
-            return
-        await self.move(plan["back_off"])
+        clear = (1.0 - plan["ratio"]) * plan["h"] + LETGO_CLEAR_MM
+        up = min(MAST_LIMITS_MM[1], plan["place"][0] + clear)
+        await self.move([up] + list(plan["place"][1:]))       # straight up, arm frozen
+        await self.move([up] + list(plan["back_off"][1:]))    # back off, above the item
+        await self.gripper.grab()                             # close: go home with the jaws shut
+        await asyncio.sleep(0.5)
+        await self.move([up] + HOME[1:])                      # fold at that height
+        await self.move(HOME)                                 # then lower the mast, arm tucked
 
     # ---- vision ----------------------------------------------------------------------------
 
