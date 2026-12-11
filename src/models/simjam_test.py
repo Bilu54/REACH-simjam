@@ -178,8 +178,14 @@ class SimJamTest(Generic, EasyResource):
         start[0] = min(MAST_LIMITS_MM[1], max(MAST_LIMITS_MM[0], start[0]))
         steps = max(1, math.ceil(max(abs(target[0] - start[0]) / WAYPOINT_MM,
                                      *(abs(t - s) / WAYPOINT_DEG for t, s in zip(target[1:], start[1:])))))
-        path = [JointPositions(values=[s + (t - s) * k / steps for s, t in zip(start, target)])
-                for k in range(1, steps + 1)]
+        path = []
+        for k in range(1, steps + 1):
+            values = target if k == steps else [s + (t - s) * k / steps for s, t in zip(start, target)]
+            values = list(values)
+            # Rounding in the interpolation can land a hair outside the mast's range
+            # (-1.6e-12 mm was rejected live); clamp every waypoint, not just the ends.
+            values[0] = min(MAST_LIMITS_MM[1], max(MAST_LIMITS_MM[0], values[0]))
+            path.append(JointPositions(values=values))
         await self.arm.move_through_joint_positions(path, timeout=MOVE_TIMEOUT_S)
 
     async def open(self) -> None:
