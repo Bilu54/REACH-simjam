@@ -18,7 +18,7 @@ raises the mast, grasps and verifies the item itself, with no human in the loop.
 
 - Simulator: MuJoCo on a laptop (Apple-silicon Mac or Linux x86-64)
 - Module: `hackathons:reach-simjam`, release 0.0.10; the config uses `latest`
-- Team: REACH
+- Team: REACH: Muhammad Bilal ([@Bilu54](https://github.com/Bilu54)) and Zarar Haroon Khokhar ([@Zarar-Haroon-Khokhar](https://github.com/Zarar-Haroon-Khokhar))
 
 The real robot is designed around ROS 2 and LeRobot, on a 17.5 x 14 in differential-drive base
 with a 3-stage mast at its front. This simulation uses Viam and MuJoCo to test the
