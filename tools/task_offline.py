@@ -19,6 +19,10 @@ offline.PROPS.update({
 })
 offline.YAW.clear()
 offline.YAW["protein_bar_box"] = -12.94
+import os  # noqa: E402
+if os.environ.get("REACH_DECOR"):  # path to a machine config with supermarket decor
+    _w = next(c for c in json.load(open(os.environ["REACH_DECOR"]))["components"] if c["name"] == "sim-world")
+    offline.DECOR[:] = [p for p in _w["attributes"]["props"] if p.get("fixed")]
 import simjam_test  # noqa: E402
 
 JAW_OPEN, JAW_CLOSED = 1.118, -0.17   # live gripper: opens to 1.118 rad

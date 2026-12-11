@@ -53,12 +53,13 @@ LOW_SHELF_ITEMS = ("hot_sauce",)  # tall enough for the angled low-shelf grasp
 # Props as configured in sim-world (colour, shape, size) for vision.prop_info.
 PROPS_CFG = {"props": [
     {"name": "hot_sauce", "type": "cylinder", "size": 0.04, "scale": [1, 1, 4], "color": [0.8, 0.1, 0.05]},
-    {"name": "spice_jar", "type": "cylinder", "size": 0.035, "scale": [1, 1, 2.857], "color": [0.9, 0.6, 0.1]},
+    {"name": "spice_jar", "type": "cylinder", "size": 0.035, "scale": [1, 1, 2.857], "color": [0.9, 0.1, 0.7]},
     {"name": "protein_bar_box", "type": "cube", "size": 0.03, "scale": [2, 1, 5], "color": [0.4, 0.2, 0.7]},
 ]}
 SHELF_CAM_POSITION_MM = (-500.0, 450.0, 1000.0)  # must match shelf-cam's config (position, target)
 SHELF_CAM_TARGET_MM = (450.0, 0.0, 950.0)
 VISION_X_MIN_MM = 390.0  # only the shelf region (front edge x = 400): not the arm, not the table
+VISION_Y_ABS_MAX_MM = 200.0  # only the pick zone: supermarket decor sits at |y| >= 200 mm
 TABLE = {"x": 250.0, "y": -260.0, "half": 125.0, "top": 700.0}
 
 # Motion parameters, tuned offline (sim/offline tools) and on the live sim.
@@ -288,7 +289,8 @@ class SimJamTest(Generic, EasyResource):
         info = vision.prop_info(PROPS_CFG, item)
         xyz = vision.find_item(rgb, depth, intr, vision.look_at_pose(self.cam_position_mm, self.cam_target_mm),
                                info["color"], depth_offset_mm=info["depth_offset_mm"],
-                               half_height_mm=info["half_height_mm"], world_x_min_mm=VISION_X_MIN_MM)
+                               half_height_mm=info["half_height_mm"], world_x_min_mm=VISION_X_MIN_MM,
+                               world_y_abs_max_mm=VISION_Y_ABS_MAX_MM)
         return None if xyz is None else [round(v, 1) for v in xyz]
 
     # ---- planning ------------------------------------------------------------------------

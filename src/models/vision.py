@@ -120,7 +120,8 @@ def find_item(rgb: np.ndarray, depth: np.ndarray, intrinsics,
               hue_tol: int = 6,
               sat_frac: float = 0.6, min_area: int = 30,
               depth_gate_mm: float = 80.0,
-              world_x_min_mm: Optional[float] = None
+              world_x_min_mm: Optional[float] = None,
+              world_y_abs_max_mm: Optional[float] = None
               ) -> Optional[Tuple[float, float, float]]:
     """Return the item's centre (x, y, z) in world mm, or None if not seen.
 
@@ -139,6 +140,8 @@ def find_item(rgb: np.ndarray, depth: np.ndarray, intrinsics,
     this are ignored before the blob is chosen. REACH uses it to keep the
     robot itself (the SO-101 is yellow, within the spice jar's hue band) and
     the handover table out of the search: only the shelf region counts.
+    world_y_abs_max_mm: likewise drop colour pixels with |world y| above this
+    (REACH: the pick zone is |y| <= 200 mm; supermarket decor sits outside it).
     """
     intr = Intrinsics.from_any(intrinsics)
     rgb = np.asarray(rgb)
@@ -150,12 +153,16 @@ def find_item(rgb: np.ndarray, depth: np.ndarray, intrinsics,
         intr = intr.scaled_to(W, H)
 
     mask = color_mask(rgb, target_rgb, hue_tol, sat_frac)
-    if world_x_min_mm is not None:
+    if world_x_min_mm is not None or world_y_abs_max_mm is not None:
         mv, mu = np.nonzero(mask)
         md = depth[mv, mu].astype(float)
         pts = cam_pose @ np.stack([(mu - intr.ppx) / intr.fx * md, (mv - intr.ppy) / intr.fy * md,
                                    md, np.ones_like(md)])
-        drop = (md <= 0) | (pts[0] < world_x_min_mm)
+        drop = md <= 0
+        if world_x_min_mm is not None:
+            drop |= pts[0] < world_x_min_mm
+        if world_y_abs_max_mm is not None:
+            drop |= np.abs(pts[1]) > world_y_abs_max_mm
         mask[mv[drop], mu[drop]] = 0
     blob = largest_blob(mask, min_area)
     if blob is None:

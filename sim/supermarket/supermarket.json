@@ -30,8 +30,8 @@
           {
             "color": [
               0.9,
-              0.6,
-              0.1
+              0.1,
+              0.7
             ],
             "mass": 0.12,
             "name": "spice_jar",
@@ -2786,6 +2786,28 @@
       },
       "model": "viam-labs:mujoco-sim:camera",
       "name": "scene-cam"
+    },
+    {
+      "name": "shelf-cam",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "attributes": {
+        "world": "sim-world",
+        "position": [
+          -0.5,
+          0.45,
+          1
+        ],
+        "target": [
+          0.45,
+          0,
+          0.95
+        ],
+        "fov_deg": 86,
+        "width": 480,
+        "height": 640,
+        "depth": true
+      }
     }
   ],
   "fragments": [

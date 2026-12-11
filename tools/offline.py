@@ -22,6 +22,9 @@ PROPS = {  # name: (type, size[x,y,z] full extents, position (centre), mass, yaw
 YAW = {"protein_bar_box": 0.0}
 
 
+DECOR = []  # fill with sim-world fixed props to include the supermarket decor
+
+
 def build(table=(0.25, -0.26, 0.125)):
     spec = mujoco.MjSpec.from_file(XML)
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
@@ -35,6 +38,13 @@ def build(table=(0.25, -0.26, 0.125)):
         wb.add_geom(name=name, type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.15, 0.4, 0.01],
                     pos=[0.55, 0, top - 0.01])
     wb.add_geom(name="shelf-back", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.01, 0.4, 0.8], pos=[0.71, 0, 0.8])
+    for d in DECOR:  # fixed decor props (supermarket scene): static, colliding geoms
+        if d["type"] == "cube":
+            ext = [d["size"] * k for k in d["scale"]]
+            wb.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=[e / 2 for e in ext], pos=d["position"])
+        else:
+            r, hh = d["size"] * d["scale"][0] / 2, d["size"] * d["scale"][2] / 2
+            wb.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[r, hh, 0], pos=d["position"])
     tx, ty, th = table
     wb.add_geom(name="handover-table", type=mujoco.mjtGeom.mjGEOM_BOX, size=[th, th, 0.35],
                 pos=[tx, ty, 0.35])
