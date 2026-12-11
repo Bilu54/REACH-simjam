@@ -323,7 +323,20 @@ nine runs, live:
 | 103 | plain `run` | protein_bar_box | top | yes | 33.5 s | 0 deg | 7.1 mm |
 | 102 | `request`: "I need the spices please" | spice_jar | top | yes | 32.2 s | 0 deg | 7.2 mm |
 
-**9 of 9 passed again**, about 2 to 4 s slower per run for the safer exit. Across 0.0.11 and
+**9 of 9 passed again**, about 2 to 4 s slower per run for the safer exit.
+
+**Release 0.0.12 with the judges' exact commands** (15:30): an unseeded `{"command": "reset"}`,
+then a plain `{"command": "run"}`, five times. **5 of 5 passed.**
+
+| # | Requested (random) | Shelf | Item y | Passed | Time | Tilt | Others moved |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | hot_sauce | low | -30 mm | yes | 27.5 s | 0 deg | 0 mm |
+| 2 | hot_sauce | low | -72 mm | yes | 27.4 s | 0 deg | 0 mm |
+| 3 | spice_jar | mid | -71 mm | yes | 18.0 s | 0 deg | 0 mm |
+| 4 | hot_sauce | low | -39 mm | yes | 27.3 s | 0 deg | 0 mm |
+| 5 | hot_sauce | low | +35 mm | yes | 28.3 s | 0 deg | 0 mm |
+
+In all, 0.0.12 passed 14 of 14 live runs. Across 0.0.11 and
 0.0.12 the low shelf has passed 10 of 10 live; that is still a modest sample, so it remains the
 fetch to watch.
 
