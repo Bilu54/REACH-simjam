@@ -35,3 +35,6 @@ dist/
 *.env
 .env*
 viam.json
+
+# Viam machine configs downloaded from the app (contain the machine secret)
+viam-*.json
