@@ -4,6 +4,7 @@ Judges and the Sim Jam check script send this service three DoCommands:
 
     {"command": "reset", "seed": 7}        -> {"reset": true, "requested": <item>, "layout": {...}}
     {"command": "run", "item": "hot_sauce"} -> {"passed": true, "summary": "<one line>", "metrics": {...}}
+    {"command": "run", "request": "could you grab me the hot sauce?"}  (plain English)
     {"command": "status"}                  -> the last run's result
 
 REACH task (capability Level 4, autonomous retrieval): the mast raises to the
@@ -34,8 +35,10 @@ from viam.utils import ValueTypes, struct_to_dict
 
 try:
     from models import reach_ik  # src/main.py (module entrypoint)
+    from models import request_parser
 except ImportError:  # imported with src/models on the path (offline tools, tests)
     import reach_ik
+    import request_parser
 
 from viam.components.camera import Camera
 
@@ -49,6 +52,7 @@ ITEMS = {  # name: height (mm), box (needs to face the arm)
     "hot_sauce": {"h": 160.0, "box": False},
     "protein_bar_box": {"h": 150.0, "box": True},
 }
+ITEMS_ORDER = ("hot_sauce", "spice_jar", "protein_bar_box")  # for the "Which item?" question
 LOW_SHELF_ITEMS = ("hot_sauce",)  # tall enough for the angled low-shelf grasp
 # Props as configured in sim-world (colour, shape, size) for vision.prop_info.
 PROPS_CFG = {"props": [
@@ -457,6 +461,19 @@ class SimJamTest(Generic, EasyResource):
         self.last_result = result
         return result
 
+    async def run_request(self, text: str, use_vision: bool = False) -> dict:
+        """`run` with a plain-English request: fetch the one item it names, or ask."""
+        found = request_parser.parse_request(text, PROPS_CFG["props"])
+        if len(found) != 1:  # none or several: don't move the arm
+            result = {"passed": False, "summary": f"Which item? {', '.join(ITEMS_ORDER[:-1])} or {ITEMS_ORDER[-1]}",
+                      "metrics": {"request_text": text, "request_parsed": None}}
+            self.last_result = result
+            return result
+        item = next(iter(found))
+        result = await self.run(item, use_vision)
+        result.setdefault("metrics", {}).update({"request_text": text, "request_parsed": item})
+        return result
+
     async def status(self) -> dict:
         return self.last_result or {"passed": None, "summary": "no run yet", "metrics": {}}
 
@@ -473,7 +490,10 @@ class SimJamTest(Generic, EasyResource):
             return await self.reset(int(seed) if seed is not None else None)
         if cmd == "run":
             item = command.get("item")
-            return await self.run(str(item) if item else None, bool(command.get("use_vision", False)))
+            use_vision = bool(command.get("use_vision", False))
+            if "request" in command and not item:
+                return await self.run_request(str(command.get("request") or ""), use_vision)
+            return await self.run(str(item) if item else None, use_vision)
         if cmd == "locate":  # vision only, no motion: where shelf-cam sees the item vs the truth
             item = str(command.get("item") or self.requested)
             seen, true = await self.locate(item), (await self.prop_pose(item))["xyz"]
