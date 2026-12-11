@@ -2851,7 +2851,7 @@
       "attributes": {
         "arm": "reach-arm",
         "gripper": "reach-gripper",
-        "release": "0.0.7",
+        "release": "0.0.10",
         "shelf_cam": "shelf-cam",
         "shelf_cam_position_mm": [
           -500,

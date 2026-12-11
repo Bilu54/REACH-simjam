@@ -1,6 +1,16 @@
 # REACH handoff (Sim Jam, 2026-12-11)
 
-## State (release 0.0.9, supermarket aisle)
+## State (release 0.0.10, supermarket aisle, plain-English requests)
+- 0.0.10 (2026-12-11, 14:10): `run` takes `{"request": "<free text>"}` (src/models/request_parser.py:
+  names, synonyms, colour words from the config colours, whole words). One item: fetch it. None or
+  several: no motion, passed false, "Which item? hot_sauce, spice_jar or protein_bar_box".
+  metrics.request_text / request_parsed on every run with a request. tests/test_request_parser.py: 19/19.
+- Live on REACH, 0.0.10 (vision off): seed 101 "could you grab me the hot sauce?" passed (low shelf,
+  24.8 s); seed 102 "I need the spices please" passed (top, 29.1 s, 7 mm); seed 104 "get me the purple
+  box" passed (mid, 15.2 s, 7.4 mm); "get me something" returned the question, arm stayed home.
+- REACH's simjam-test `release` attribute is "0.0.10" (machine-configs/mujoco.json matches).
+
+## Earlier state (0.0.9)
 - `simjam-test` fetches the requested item to the handover table. Vision is opt-in
   (`{"use_vision": true}`), with a 30 mm fallback to the sim pose (`vision_fallback`).
 - 0.0.7: seeds 101-105 5/5 (101-103 with vision). 0.0.8 (vision default): 4/5, seed 104
@@ -20,7 +30,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 
 ## How it runs now
 - viam-server: `viam-server -config ~/Downloads/viam-reach-main.json` + `caffeinate -d`.
-- Module: registry `hackathons:reach-simjam`, latest 0.0.9 (linux/amd64 + darwin/arm64),
+- Module: registry `hackathons:reach-simjam`, latest 0.0.10 (linux/amd64 + darwin/arm64),
   cloud build: `viam module build start --version <v> --from-source` (the `--wait` flag
   returned an internal error today, but the builds ran; check `viam module build list`).
   REACH uses "latest"; to make it pick up a new version, make any config change (we bump
@@ -37,6 +47,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
     {"command": "reset", "seed": 101}   -> {"reset": true, "requested": "spice_jar", "layout": {...}}
     {"command": "run"}                  -> {"passed": true, "summary": "Fetched spice_jar from the top shelf in 28.5 s", "metrics": {...}}
     {"command": "run", "item": "hot_sauce"}
+    {"command": "run", "request": "could you grab me the hot sauce?"}   (plain English)
     {"command": "run", "use_vision": true}
     {"command": "locate", "item": "spice_jar"}   (vision only, no motion)
     {"command": "status"}
