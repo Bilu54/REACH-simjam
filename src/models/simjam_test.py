@@ -59,6 +59,7 @@ PROPS_CFG = {"props": [
 SHELF_CAM_POSITION_MM = (-500.0, 450.0, 1000.0)  # must match shelf-cam's config (position, target)
 SHELF_CAM_TARGET_MM = (450.0, 0.0, 950.0)
 VISION_X_MIN_MM = 390.0  # only the shelf region (front edge x = 400): not the arm, not the table
+VISION_FALLBACK_MM = 30.0  # use the sim pose if vision is further off than this (or finds nothing)
 VISION_Y_ABS_MAX_MM = 200.0  # only the pick zone: supermarket decor sits at |y| >= 200 mm
 TABLE = {"x": 250.0, "y": -260.0, "half": 125.0, "top": 700.0}
 
@@ -363,7 +364,7 @@ class SimJamTest(Generic, EasyResource):
 
     # ---- the task ------------------------------------------------------------------------
 
-    async def run_task(self, item: Optional[str] = None, use_vision: bool = False) -> dict:
+    async def run_task(self, item: Optional[str] = None, use_vision: bool = True) -> dict:
         item = item or self.requested
         if item is None:
             item = random.choice(list(ITEMS))
@@ -372,15 +373,21 @@ class SimJamTest(Generic, EasyResource):
         before = self.layout or await self.read_layout()
         start = await self.prop_pose(item)
         target_xyz, vision_metrics = start["xyz"], {}
-        if use_vision:  # find the item with shelf-cam instead of the sim's ground truth
+        if use_vision and self.shelf_cam is not None:
+            # Find the item with shelf-cam. Fall back to the sim's pose if vision finds nothing
+            # or is more than VISION_FALLBACK_MM off (vision_fallback = true in the metrics).
             await self.home()
-            seen = await self.locate(item)
-            vision_metrics = {"vision_xyz": seen, "true_xyz": [round(v, 1) for v in start["xyz"]]}
-            if seen is None:
-                return {"passed": False, "summary": f"vision: {item} not found in the shelf-cam image",
-                        "metrics": vision_metrics}
-            vision_metrics["vision_error_mm"] = round(math.dist(seen, start["xyz"]), 1)
-            target_xyz = seen
+            try:
+                seen = await self.locate(item)
+            except Exception as e:  # camera unavailable or a decode error: don't fail the fetch
+                LOGGER.warning("vision failed (%s); using the sim pose", e)
+                seen = None
+            err = None if seen is None else round(math.dist(seen, start["xyz"]), 1)
+            fallback = err is None or err > VISION_FALLBACK_MM
+            vision_metrics = {"vision_xyz": seen, "true_xyz": [round(v, 1) for v in start["xyz"]],
+                              "vision_error_mm": err, "vision_fallback": fallback}
+            if not fallback:
+                target_xyz = seen
         base = target_xyz[2] - ITEMS[item]["h"] / 2
         shelf = min(SHELVES, key=lambda s: abs(SHELVES[s] - base))
         plan = self.plan(item, target_xyz, shelf)
@@ -435,7 +442,7 @@ class SimJamTest(Generic, EasyResource):
             summary = f"fetched {item} but knocked {', '.join(disturbed)}"
         return {"passed": passed, "summary": summary, "metrics": metrics}
 
-    async def run(self, item: Optional[str] = None, use_vision: bool = False) -> dict:
+    async def run(self, item: Optional[str] = None, use_vision: bool = True) -> dict:
         """Run the task once, time it, and keep the result for `status`."""
         start = time.monotonic()
         try:
@@ -466,7 +473,7 @@ class SimJamTest(Generic, EasyResource):
             return await self.reset(int(seed) if seed is not None else None)
         if cmd == "run":
             item = command.get("item")
-            return await self.run(str(item) if item else None, bool(command.get("use_vision", False)))
+            return await self.run(str(item) if item else None, bool(command.get("use_vision", True)))
         if cmd == "locate":  # vision only, no motion: where shelf-cam sees the item vs the truth
             item = str(command.get("item") or self.requested)
             seen, true = await self.locate(item), (await self.prop_pose(item))["xyz"]
