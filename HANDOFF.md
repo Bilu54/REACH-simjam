@@ -1,7 +1,16 @@
 # REACH handoff (Sim Jam, 2026-12-11)
 
-## State (release 0.0.11, PINNED on REACH for judging)
-- REACH's module entry is pinned to "0.0.11" (not "latest"), simjam-test release "0.0.11".
+## State (release 0.0.12, PINNED on REACH for judging)
+- REACH's module entry is pinned to "0.0.12" (not "latest"), simjam-test release "0.0.12".
+  Fallback if ever needed: pin "0.0.11" (9/9 live too).
+- 0.0.12: keep-out exit on every shelf. After opening: mast lifts the jaws straight up past
+  the item's top + 40 mm, back off at that height, close the gripper, fold to the home shape
+  at that height, then lower the mast. FK check: no arm point enters the placed item's column
+  on mid/top (0.0.11's direct return did). Live 14:54-14:59: the same nine runs, 9/9
+  (hot_sauce seeds 101-105 5/5; plain run 101/102/103; "I need the spices please"); runs
+  2-4 s slower. Gripper ends closed at home (jaw -0.17).
+
+## Release 0.0.11
   Hard stop 3:45 PM 2026-12-11: no releases, config edits or test runs after that.
 - 0.0.11: low-shelf set-down fix. After opening, the mast lifts the open jaws
   (1 - grip ratio) * height + 40 mm straight up, then the arm backs off (place() in
@@ -40,7 +49,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 
 ## How it runs now
 - viam-server: `viam-server -config ~/Downloads/viam-reach-main.json` + `caffeinate -d`.
-- Module: registry `hackathons:reach-simjam`, latest 0.0.11 (linux/amd64 + darwin/arm64), REACH pinned to 0.0.11,
+- Module: registry `hackathons:reach-simjam`, latest 0.0.12 (linux/amd64 + darwin/arm64), REACH pinned to 0.0.12,
   cloud build: `viam module build start --version <v> --from-source` (the `--wait` flag
   returned an internal error today, but the builds ran; check `viam module build list`).
   REACH uses "latest"; to make it pick up a new version, make any config change (we bump

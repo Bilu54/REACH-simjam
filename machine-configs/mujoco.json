@@ -2826,7 +2826,7 @@
       "module_id": "hackathons:reach-simjam",
       "name": "hackathons_reach-simjam",
       "type": "registry",
-      "version": "0.0.11"
+      "version": "0.0.12"
     }
   ],
   "packages": [
@@ -2851,7 +2851,7 @@
       "attributes": {
         "arm": "reach-arm",
         "gripper": "reach-gripper",
-        "release": "0.0.11",
+        "release": "0.0.12",
         "shelf_cam": "shelf-cam",
         "shelf_cam_position_mm": [
           -500,

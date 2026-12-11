@@ -17,7 +17,7 @@ In the Sim Jam's capability levels this is Level 4, autonomous retrieval: the ro
 raises the mast, grasps and verifies the item itself, with no human in the loop.
 
 - Simulator: MuJoCo on a laptop (Apple-silicon Mac or Linux x86-64)
-- Module: `hackathons:reach-simjam`, release 0.0.11; the config pins `0.0.11` for judging
+- Module: `hackathons:reach-simjam`, release 0.0.12; the config pins `0.0.12` for judging
 - Team: REACH: Muhammad Bilal ([@Bilu54](https://github.com/Bilu54)) and Zarar Haroon Khokhar ([@Zarar-Haroon-Khokhar](https://github.com/Zarar-Haroon-Khokhar))
 
 The real robot is designed around ROS 2 and LeRobot, on a 17.5 x 14 in differential-drive base
@@ -175,9 +175,16 @@ The arm is driven in joint space with the analytic IK in
    - This stands in for the gripper-camera check on the real robot.
 5. **retract, tuck, carry**: pull the item back off the shelf and turn toward the table.
    - Joints move one group at a time, so the item never swings into a shelf or the table.
-6. **place, home**: set the item on the table, open, back away, return home. After the
-   low-shelf (pitched) grip, the mast first lifts the open jaws straight up past the
-   bottle's top, so the fixed finger doesn't drag it over while backing away (0.0.11).
+6. **place, home**: set the item on the table and open. Then REACH leaves through a
+   keep-out zone, the column above the table up to the item's top plus 40 mm:
+   - the mast lifts the open jaws straight up past the item's top, arm frozen (from
+     0.0.11 for the low shelf: backing away along the tilted grip used to drag the bottle
+     over);
+   - the arm backs off at that height and the gripper closes;
+   - the arm folds to its home shape at that height, and only then does the mast come
+     down, with the arm tucked clear of the table (0.0.12, every shelf).
+   A forward-kinematics check over the plans shows no part of the arm entering the
+   placed item's column on the mid and top shelves (0.0.11's direct return did).
 
 Every move is a straight line in joint space, sent as dense waypoints.
 
@@ -299,8 +306,26 @@ Release 0.0.11 lifts the open jaws straight up on the mast before backing away.
 | 103 | plain `run` | protein_bar_box | top | yes | 28.8 s | 0 deg | 7.3 mm |
 | 102 | `request`: "I need the spices please" | spice_jar | top | yes | 28.6 s | 0 deg | 6.9 mm |
 
-**9 of 9 passed; the low shelf went from 3 of 5 to 5 of 5.** Five trials is still a small
-sample, so the low shelf remains the fetch to watch.
+**9 of 9 passed; the low shelf went from 3 of 5 to 5 of 5.**
+
+**Release 0.0.12** (keep-out exit and gripper closed on the way home, every shelf), the same
+nine runs, live:
+
+| Seed | Command | Item | Shelf | Passed | Time | Tilt | Place error |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 101 | `request`: "could you grab me the hot sauce?" | hot_sauce | low | yes | 27.5 s | 0 deg | 86.8 mm |
+| 102 | `item`: hot_sauce | hot_sauce | low | yes | 27.4 s | 0 deg | 86.9 mm |
+| 103 | `item`: hot_sauce | hot_sauce | low | yes | 28.1 s | 0 deg | 87.2 mm |
+| 104 | `item`: hot_sauce | hot_sauce | low | yes | 27.9 s | 0 deg | 87.0 mm |
+| 105 | `item`: hot_sauce | hot_sauce | low | yes | 27.3 s | 0 deg | 86.6 mm |
+| 101 | plain `run` | spice_jar | top | yes | 32.2 s | 0 deg | 7.3 mm |
+| 102 | plain `run` | protein_bar_box | mid | yes | 19.1 s | 0 deg | 7.3 mm |
+| 103 | plain `run` | protein_bar_box | top | yes | 33.5 s | 0 deg | 7.1 mm |
+| 102 | `request`: "I need the spices please" | spice_jar | top | yes | 32.2 s | 0 deg | 7.2 mm |
+
+**9 of 9 passed again**, about 2 to 4 s slower per run for the safer exit. Across 0.0.11 and
+0.0.12 the low shelf has passed 10 of 10 live; that is still a modest sample, so it remains the
+fetch to watch.
 
 In every passing run, the item ended upright (0 degree tilt) and no other item moved more
 than 0.1 mm. Place error was 2 to 9 mm on the mid and top shelves; the low-shelf grasp sets
