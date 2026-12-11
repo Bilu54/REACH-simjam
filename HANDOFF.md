@@ -43,10 +43,9 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
   failure repeats.
 - Submissions close 4:30 PM.
 
-## Remaining (in order)
-1. (done) model package, module 0.0.1 release.
-2. Make the `reach-arm-model` package public in the app (no CLI flag for it).
-3. Save final machine JSON (with `scene-cam`, `simjam-test`) to
-   `machine-configs/mujoco.json`.
-4. README: replace every TODO.
-5. Optional: linux/amd64 build (`viam module build start --version 0.0.2`).
+## Remaining
+- Done: model package, module 0.0.1 (darwin/arm64), final config in
+  `machine-configs/mujoco.json`, README, registry descriptions.
+- Make the `reach-arm-model` package public in the app (no CLI flag for it).
+- README: team name and video link.
+- Optional: linux/amd64 build (`viam module build start --version 0.0.2 --from-source --wait`).
