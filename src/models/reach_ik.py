@@ -42,15 +42,18 @@ def pan_axis_world():
     return ARM_BASE_X + PAN_X, ARM_BASE_Y
 
 
-def solve(item_xyz_mm, approach_offset_mm=0.0, side_mm=0.0, mast_mm=None):
-    """Joint targets that put the flange (between the jaws) at item_xyz_mm, gripper horizontal.
+def solve(item_xyz_mm, approach_offset_mm=0.0, side_mm=0.0, mast_mm=None, approach_pitch_deg=0.0):
+    """Joint targets that put the flange (between the jaws) at item_xyz_mm.
 
     item_xyz_mm: grasp point in the world frame (mm).
     approach_offset_mm: back the flange off this far along the approach (pre-grasp / retract).
     side_mm: shift the flange this far to the left of the approach direction (+ = left).
     mast_mm: force a mast height. By default the shoulder sits SHOULDER_BELOW under the
       grasp point; pass the grasp's mast for its pre-grasp so the mast doesn't move.
+    approach_pitch_deg: gripper pitched down this far (0 = level). The approach offset
+      backs off along the pitched direction (back and up).
     """
+    p = math.radians(approach_pitch_deg)
     x, y, z = item_xyz_mm
     px, py = pan_axis_world()
     if side_mm:  # shift the flange to the left of the line from the pan axis through the item
@@ -61,7 +64,8 @@ def solve(item_xyz_mm, approach_offset_mm=0.0, side_mm=0.0, mast_mm=None):
         raise OutOfReach("grasp point is on the pan axis")
     # the flange is GRIP_LAT left of the arm's plane: turn the plane right by asin(GRIP_LAT / R)
     yaw = math.atan2(y - py, x - px) - math.asin(GRIP_LAT / R)
-    r = math.sqrt(R * R - GRIP_LAT * GRIP_LAT) - approach_offset_mm  # back off along the approach
+    r = math.sqrt(R * R - GRIP_LAT * GRIP_LAT) - approach_offset_mm * math.cos(p)  # back off along the approach
+    z = z + approach_offset_mm * math.sin(p)
 
     if mast_mm is None:
         mast_mm = z - SHOULDER_Z0 - SHOULDER_BELOW
@@ -69,7 +73,9 @@ def solve(item_xyz_mm, approach_offset_mm=0.0, side_mm=0.0, mast_mm=None):
     sz = SHOULDER_Z0 + mast
 
     # wrist_flex axis position in the arm's vertical plane (u radial from the pan axis, z up)
-    wu, wz = r - GRIP_DU, z - GRIP_DZ
+    # the wrist_flex -> flange vector, pitched down by p
+    wu = r - (GRIP_DU * math.cos(p) + GRIP_DZ * math.sin(p))
+    wz = z - (-GRIP_DU * math.sin(p) + GRIP_DZ * math.cos(p))
     du, dz = wu - SHOULDER_U, wz - sz
     dist = math.hypot(du, dz)
     if dist > L_UPPER + L_FORE - 0.5 or dist < abs(L_UPPER - L_FORE) + 0.5:
@@ -83,7 +89,7 @@ def solve(item_xyz_mm, approach_offset_mm=0.0, side_mm=0.0, mast_mm=None):
 
     lift = UPPER_ELEV0 - math.degrees(phi1)            # +y axis: positive rotates the link down
     elbow = FORE_ELEV0 - math.degrees(phi2) - lift
-    wrist = -(lift + elbow)                            # keep the gripper horizontal
+    wrist = approach_pitch_deg - lift - elbow          # gripper pitched down by approach_pitch_deg
     pan = -math.degrees(yaw)                           # shoulder_pan turns about -z
 
     joints = {"shoulder_pan": pan, "shoulder_lift": lift, "elbow_flex": elbow, "wrist_flex": wrist}

@@ -47,6 +47,12 @@ MuJoCo through the `viam-labs:mujoco-sim` module.
   `Done: (1 line) · Next: (1 line) · Need from me: (or 'nothing')`.
 - Config edits rebuild the resource and send the arm home: don't edit the
   config while a task is running.
+- Never remove or rename the `scene-cam` camera (the organizers' overview TV
+  shows every team's `scene-cam`). Include it in `machine-configs/mujoco.json`.
+- No motion planner calls (`motion.move` / `plan`): the derived kinematics reject
+  even the current pose. Control the arm in joint space with `reach_ik.py`.
+- Restart the local module by PID only (`pgrep -f reach-simjam-local`), never a
+  pattern that also matches the mujoco-sim module's `src/main.py`.
 
 ## Machine
 
@@ -64,10 +70,13 @@ MuJoCo through the `viam-labs:mujoco-sim` module.
 |---|---|
 | `shelf-low` / `shelf-mid` / `shelf-top` | Top surfaces at z = 150 / 760 / 1520, 20 mm thick; x 400 to 700 (front edge 400), y -400 to 400 |
 | `shelf-back` | Wall at x 700 to 720, y -400 to 400, z 0 to 1600 |
-| `handover-table` | Centre (100, -450), 300 x 300, top at z = 700 (x -50 to 250, y -600 to -300) |
-| `juice_bottle` | (470, 0, 241) on the low shelf, cylinder, 0.25 kg |
-| `soup_can` | (470, 150, 811) on the mid shelf, cylinder, 0.3 kg |
-| `cereal_box` | (470, -100, 1581) on the top shelf, box, 0.15 kg |
+| `hot_sauce` | Cylinder 40 x 160 mm, 0.2 kg; always on the low shelf (angled grasp) |
+| `spice_jar` | Cylinder 35 x 100 mm, 0.12 kg; mid or top shelf |
+| `protein_bar_box` | Box 30 x 60 x 150 mm, 0.1 kg; mid or top shelf, turned to face the arm |
+
+Items stand at x = 450 (50 mm in from the shelf edge), y in [-80, 80], placed by
+the service's `reset`. `handover-table` was moved to centre (250, -260), 250 x 250,
+top at 700, so the arm can reach it.
 
 Props are invisible to the motion planner: pass the ones that matter as
 `WorldState` obstacles (read them with the world's `get_prop_pose`).
@@ -102,8 +111,10 @@ Props are invisible to the motion planner: pass the ones that matter as
   which is the one the machine loads).
 - `sim/build_reach_arm.py`: regenerates it from SO-ARM100 and copies the
   meshes; see `sim/README.md`. STL meshes are kept out of Git (`.gitignore`).
-- `src/models/simjam_test.py`: the `simjam-test` service. DoCommands `reset`,
-  `run`, `status`; the task goes in `run_task`.
+- `src/models/simjam_test.py`: the `simjam-test` service. `reset` (optional
+  `seed`) shuffles the items; `run` (optional `item`) fetches the requested item;
+  `status`. Served live by the local module `reach-simjam-local` (`run_local.sh`).
+- `src/models/reach_ik.py`: analytic IK (level or pitched gripper), pure Python.
 - `scripts/rename.py` has already been run (`reach-simjam`): don't run it again.
 
 ## Checking things
