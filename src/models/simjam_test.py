@@ -58,6 +58,7 @@ PROPS_CFG = {"props": [
 ]}
 SHELF_CAM_POSITION_MM = (-500.0, 450.0, 1000.0)  # must match shelf-cam's config (position, target)
 SHELF_CAM_TARGET_MM = (450.0, 0.0, 950.0)
+VISION_X_MIN_MM = 390.0  # only the shelf region (front edge x = 400): not the arm, not the table
 TABLE = {"x": 250.0, "y": -260.0, "half": 125.0, "top": 700.0}
 
 # Motion parameters, tuned offline (sim/offline tools) and on the live sim.
@@ -287,7 +288,7 @@ class SimJamTest(Generic, EasyResource):
         info = vision.prop_info(PROPS_CFG, item)
         xyz = vision.find_item(rgb, depth, intr, vision.look_at_pose(self.cam_position_mm, self.cam_target_mm),
                                info["color"], depth_offset_mm=info["depth_offset_mm"],
-                               half_height_mm=info["half_height_mm"])
+                               half_height_mm=info["half_height_mm"], world_x_min_mm=VISION_X_MIN_MM)
         return None if xyz is None else [round(v, 1) for v in xyz]
 
     # ---- planning ------------------------------------------------------------------------

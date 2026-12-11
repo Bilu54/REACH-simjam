@@ -119,7 +119,8 @@ def find_item(rgb: np.ndarray, depth: np.ndarray, intrinsics,
               depth_offset_mm: float = 0.0, half_height_mm: float = 0.0,
               hue_tol: int = 6,
               sat_frac: float = 0.6, min_area: int = 30,
-              depth_gate_mm: float = 80.0
+              depth_gate_mm: float = 80.0,
+              world_x_min_mm: Optional[float] = None
               ) -> Optional[Tuple[float, float, float]]:
     """Return the item's centre (x, y, z) in world mm, or None if not seen.
 
@@ -133,6 +134,11 @@ def find_item(rgb: np.ndarray, depth: np.ndarray, intrinsics,
        the world minus half the height. The top edge stays visible, while the
        bottom can hide behind a shelf's front lip. Without it, the middle of
        the blob's visible vertical extent.
+
+    world_x_min_mm: if set, colour pixels whose 3D point lies at world x below
+    this are ignored before the blob is chosen. REACH uses it to keep the
+    robot itself (the SO-101 is yellow, within the spice jar's hue band) and
+    the handover table out of the search: only the shelf region counts.
     """
     intr = Intrinsics.from_any(intrinsics)
     rgb = np.asarray(rgb)
@@ -143,7 +149,15 @@ def find_item(rgb: np.ndarray, depth: np.ndarray, intrinsics,
     if (intr.width, intr.height) != (W, H):
         intr = intr.scaled_to(W, H)
 
-    blob = largest_blob(color_mask(rgb, target_rgb, hue_tol, sat_frac), min_area)
+    mask = color_mask(rgb, target_rgb, hue_tol, sat_frac)
+    if world_x_min_mm is not None:
+        mv, mu = np.nonzero(mask)
+        md = depth[mv, mu].astype(float)
+        pts = cam_pose @ np.stack([(mu - intr.ppx) / intr.fx * md, (mv - intr.ppy) / intr.fy * md,
+                                   md, np.ones_like(md)])
+        drop = (md <= 0) | (pts[0] < world_x_min_mm)
+        mask[mv[drop], mu[drop]] = 0
+    blob = largest_blob(mask, min_area)
     if blob is None:
         return None
     blob &= depth > 0
