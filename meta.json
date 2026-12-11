@@ -10,7 +10,7 @@
       "api": "rdk:service:generic",
       "model": "hackathons:reach-simjam:simjam-test",
       "markdown_link": "README.md",
-      "short_description": "Shuffles the shelf items (reset), fetches the requested one to the handover table and grades it (run)."
+      "short_description": "reset shuffles the shelf items; run fetches the requested one to the handover table and grades it."
     }
   ],
   "entrypoint": "dist/main",
