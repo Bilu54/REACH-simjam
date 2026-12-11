@@ -1,6 +1,16 @@
 # REACH handoff (Sim Jam, 2026-12-11)
 
-## State (release 0.0.10, supermarket aisle, plain-English requests)
+## State (release 0.0.11, PINNED on REACH for judging)
+- REACH's module entry is pinned to "0.0.11" (not "latest"), simjam-test release "0.0.11".
+  Hard stop 3:45 PM 2026-12-11: no releases, config edits or test runs after that.
+- 0.0.11: low-shelf set-down fix. After opening, the mast lifts the open jaws
+  (1 - grip ratio) * height + 40 mm straight up, then the arm backs off (place() in
+  simjam_test.py). Before, backing off along the 60 deg approach dragged the bottle over.
+- Live on 0.0.11 (14:36-14:42): hot_sauce on seeds 101-105 5/5 (0 deg tilt); plain run
+  seeds 101/102/103 3/3 (top/mid/top); request "I need the spices please" (seed 102) passed.
+  9/9. Low shelf 3/5 -> 5/5.
+
+## Earlier state (release 0.0.10, plain-English requests)
 - 0.0.10 (2026-12-11, 14:10): `run` takes `{"request": "<free text>"}` (src/models/request_parser.py:
   names, synonyms, colour words from the config colours, whole words). One item: fetch it. None or
   several: no motion, passed false, "Which item? hot_sauce, spice_jar or protein_bar_box".
@@ -30,7 +40,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 
 ## How it runs now
 - viam-server: `viam-server -config ~/Downloads/viam-reach-main.json` + `caffeinate -d`.
-- Module: registry `hackathons:reach-simjam`, latest 0.0.10 (linux/amd64 + darwin/arm64),
+- Module: registry `hackathons:reach-simjam`, latest 0.0.11 (linux/amd64 + darwin/arm64), REACH pinned to 0.0.11,
   cloud build: `viam module build start --version <v> --from-source` (the `--wait` flag
   returned an internal error today, but the builds ran; check `viam module build list`).
   REACH uses "latest"; to make it pick up a new version, make any config change (we bump
@@ -61,7 +71,7 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 - Submissions close 4:30 PM.
 
 ## Remaining
-- Low-shelf set-down fix (see State).
+- Low-shelf set-down: fixed in 0.0.11 (5/5 live); keep an eye on it, the sample is small.
 - `make_supermarket.py` expects the PLAIN config as input; `machine-configs/mujoco.json`
   now already contains the decor, so re-running it as-is fails its own name check.
 - Flaky MCP/network: a few calls returned "not connected" / "context canceled"; retry.
