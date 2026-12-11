@@ -60,6 +60,12 @@ change without code changes.
 
 ## Measured error against `get_prop_pose`
 
+> **Where these numbers come from:** measured on the supermarket scene on the test
+> machine **REACH-vision**, not on REACH. REACH-vision has the same three props,
+> handover table and shelf-cam as REACH, but its shelves come from a 2.4 m supermarket
+> scene file instead of REACH's shelf obstacles, and it has no arm. Nothing has been
+> measured on REACH itself.
+
 Setup: REACH-vision, a copy of REACH's sim-world with the same three props, the
 handover table and shelf-cam, plus a 2.4 m supermarket scene file in place of
 the shelf obstacles (same shelf heights and front edge; filler stock visual-only,
