@@ -17,7 +17,7 @@ In the Sim Jam's capability levels this is Level 4, autonomous retrieval: the ro
 raises the mast, grasps and verifies the item itself, with no human in the loop.
 
 - Simulator: MuJoCo on a laptop (Apple-silicon Mac or Linux x86-64)
-- Module: `hackathons:reach-simjam`, release 0.0.9; the config uses `latest`
+- Module: `hackathons:reach-simjam`, release 0.0.10; the config uses `latest`
 - Team: REACH
 
 The real robot is designed around ROS 2 and LeRobot, on a 17.5 x 14 in differential-drive base
@@ -105,6 +105,7 @@ returns.
 | `{"command": "reset", "seed": 101}` | The same layout and request every time. Seed 101 is the demo layout. |
 | `{"command": "run"}` | Fetches the requested item: `{"passed": ..., "summary": ..., "metrics": {...}}` |
 | `{"command": "run", "item": "hot_sauce"}` | Fetches a named item instead |
+| `{"command": "run", "request": "could you grab me the hot sauce?"}` | Fetches the item a plain-English request names (see below) |
 | `{"command": "run", "use_vision": true}` | Finds the item with `shelf-cam` first, and plans from what it sees (see Vision) |
 | `{"command": "locate", "item": "spice_jar"}` | Vision only, no motion: where `shelf-cam` sees the item, against the truth |
 | `{"command": "status"}` | The last `run` result |
@@ -123,6 +124,36 @@ Example (`reset` with seed 101, then `run`):
              "others_moved_mm": {"hot_sauce": 0, "protein_bar_box": 0},
              "task_time_s": 28.5, "run_time_s": 28.5}}
 ```
+
+### Ask in plain English (or by voice with macOS dictation)
+
+`run` also takes a shopper's request as free text. REACH lowercases it, drops punctuation and
+matches each item's name, synonyms and colour as whole words
+([`src/models/request_parser.py`](src/models/request_parser.py)). The colour words come
+from the items' colours in `sim-world`'s config.
+
+| Item | Words that name it |
+| --- | --- |
+| `hot_sauce` | hot sauce, sauce, hot, red, red bottle |
+| `spice_jar` | spice jar, spice, spices, jar, pink, magenta |
+| `protein_bar_box` | protein bar box, protein bar, protein, bar, box, purple, violet |
+
+```json
+{"command": "run", "request": "could you grab me the hot sauce?"}
+{"command": "run", "request": "I need the spices please"}
+{"command": "run", "request": "get me the purple box"}
+```
+
+- **Exactly one item named**: REACH fetches it, as `run` with `item` would.
+- **None or several** ("get me something", "the sauce and the jar"): the arm doesn't move.
+  `run` returns `"passed": false` and the summary
+  `"Which item? hot_sauce, spice_jar or protein_bar_box"`.
+- `metrics.request_text` and `metrics.request_parsed` (the item, or `null`) are in every
+  run that has a request. `item` and a plain `run` work as before.
+- **By voice**: on a Mac, click inside the quotes in the DoCommand box, press the
+  dictation key (the microphone key, or Fn twice) and say the request.
+- Offline tests (19 phrasings, including ambiguous and empty ones):
+  `python3 tests/test_request_parser.py`.
 
 ### What `run` does
 
@@ -296,7 +327,7 @@ its item near the table's edge by design.
 | --- | --- |
 | Build locally | `./setup.sh && ./build.sh` |
 | Publish a version (Mac build) | `viam module upload --version <v> --platform darwin/arm64 dist/archive.tar.gz` |
-| Publish a version (cloud build) | `viam module build start --version <v> --from-source --wait` |
+| Publish a version (cloud build) | `viam module build start --version <v> --from-source`, then check `viam module build list` |
 | Run from this checkout | Add a local module with executable `run_local.sh`, and remove the registry module entry |
 | Test offline, no viam-server | See [`tools/README.md`](tools/README.md): runs the real service against a MuJoCo copy of the cell |
 | Check the IK | `tools/verify_ik.py` compares `reach_ik.solve` with MuJoCo (error under 0.01 mm) |
