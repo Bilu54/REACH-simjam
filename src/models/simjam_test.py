@@ -364,7 +364,7 @@ class SimJamTest(Generic, EasyResource):
 
     # ---- the task ------------------------------------------------------------------------
 
-    async def run_task(self, item: Optional[str] = None, use_vision: bool = True) -> dict:
+    async def run_task(self, item: Optional[str] = None, use_vision: bool = False) -> dict:
         item = item or self.requested
         if item is None:
             item = random.choice(list(ITEMS))
@@ -442,7 +442,7 @@ class SimJamTest(Generic, EasyResource):
             summary = f"fetched {item} but knocked {', '.join(disturbed)}"
         return {"passed": passed, "summary": summary, "metrics": metrics}
 
-    async def run(self, item: Optional[str] = None, use_vision: bool = True) -> dict:
+    async def run(self, item: Optional[str] = None, use_vision: bool = False) -> dict:
         """Run the task once, time it, and keep the result for `status`."""
         start = time.monotonic()
         try:
@@ -473,7 +473,7 @@ class SimJamTest(Generic, EasyResource):
             return await self.reset(int(seed) if seed is not None else None)
         if cmd == "run":
             item = command.get("item")
-            return await self.run(str(item) if item else None, bool(command.get("use_vision", True)))
+            return await self.run(str(item) if item else None, bool(command.get("use_vision", False)))
         if cmd == "locate":  # vision only, no motion: where shelf-cam sees the item vs the truth
             item = str(command.get("item") or self.requested)
             seen, true = await self.locate(item), (await self.prop_pose(item))["xyz"]
