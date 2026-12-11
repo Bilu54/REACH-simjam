@@ -26,6 +26,9 @@ GRIP_DU, GRIP_LAT, GRIP_DZ = 159.23, 7.72, -0.22
 SHOULDER_BELOW = 120.0      # default: shoulder this far below the grasp point (pre-grasp stays reachable)
 
 MAST_MIN, MAST_MAX = 0.0, 870.0
+# Reject poses within this distance of full stretch: near-singular, the shoulder can't
+# hold the last fraction of a degree there (a live top-shelf grasp stalled 0.5 deg short).
+REACH_MARGIN_MM = 4.0
 LIMITS = {  # degrees, from the MJCF ranges
     "shoulder_pan": (-110.0, 110.0),
     "shoulder_lift": (-100.0, 100.0),
@@ -78,7 +81,7 @@ def solve(item_xyz_mm, approach_offset_mm=0.0, side_mm=0.0, mast_mm=None, approa
     wz = z - (-GRIP_DU * math.sin(p) + GRIP_DZ * math.cos(p))
     du, dz = wu - SHOULDER_U, wz - sz
     dist = math.hypot(du, dz)
-    if dist > L_UPPER + L_FORE - 0.5 or dist < abs(L_UPPER - L_FORE) + 0.5:
+    if dist > L_UPPER + L_FORE - REACH_MARGIN_MM or dist < abs(L_UPPER - L_FORE) + 0.5:
         raise OutOfReach(f"target {item_xyz_mm} needs {dist:.0f} mm from shoulder to wrist "
                          f"(arm spans {abs(L_UPPER - L_FORE):.0f}-{L_UPPER + L_FORE:.0f} mm; mast {mast:.0f} mm)")
     beta = math.atan2(dz, du)
