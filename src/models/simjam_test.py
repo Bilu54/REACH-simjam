@@ -64,7 +64,7 @@ TABLE = {"x": 250.0, "y": -260.0, "half": 125.0, "top": 700.0}
 
 # Motion parameters, tuned offline (sim/offline tools) and on the live sim.
 HOME = [0.0, 0.0, -68.7549, 51.5662, 88.8085, 0.0]
-SIDE_MM = 16.0        # item sits this far right of the flange: snug against the fixed finger
+SIDE_MM = 20.0        # item sits this far right of the flange: snug against the fixed finger
 DEPTH_MM = 15.0       # flange this far past the item's centre: item deep in the jaws
 PRE_MM = 80.0         # pre-grasp / retract distance along the approach
 LIFT_MM = 20.0        # lift off the shelf before retracting
