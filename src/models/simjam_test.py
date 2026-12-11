@@ -74,6 +74,7 @@ DEPTH_MM = 15.0       # flange this far past the item's centre: item deep in the
 PRE_MM = 80.0         # pre-grasp / retract distance along the approach
 LIFT_MM = 20.0        # lift off the shelf before retracting
 CARRY_UP_MM = 40.0    # carry clearance above the table top
+LETGO_CLEAR_MM = 40.0  # pitched set-down: lift the open jaws this far above the item's top before backing off
 LOW_PITCHES_DEG = (60.0, 55.0, 65.0)
 PITCHED_R_MM = 175.0       # pitched grip: carried and set down this far from the pan axis ...
 PITCHED_PLACE_DEG = -75.0  # ... set down in this direction: on the table, ~40 mm in from its near edge  # angled approach for the low shelf (level gripper can't get that low)
@@ -268,9 +269,21 @@ class SimJamTest(Generic, EasyResource):
         await self.move(plan["over_table"])
 
     async def place(self, plan: dict) -> None:
-        """Lower onto the table, let go, back off."""
+        """Lower onto the table, let go, back off.
+
+        Pitched (low-shelf) grip: backing off along the 60 deg approach dragged the
+        fixed finger across the bottle and knocked it over. So after letting go, the
+        mast lifts the open jaws straight up past the item's top first, then the arm
+        backs off from up there.
+        """
         await self.move(plan["place"])
         await self.open()
+        if plan.get("pitch"):
+            clear = (1.0 - plan["ratio"]) * plan["h"] + LETGO_CLEAR_MM
+            up = min(MAST_LIMITS_MM[1], plan["place"][0] + clear)
+            await self.move([up] + list(plan["place"][1:]))       # straight up, arm frozen
+            await self.move([up] + list(plan["back_off"][1:]))    # then back off, above the item
+            return
         await self.move(plan["back_off"])
 
     # ---- vision ----------------------------------------------------------------------------
@@ -359,7 +372,7 @@ class SimJamTest(Generic, EasyResource):
                     if pitch:
                         mast_pref = safe[0] + (t[2] - sp[2])
                     place, back_off, over, pre_place = self._solve_pair(t, pitch, mast_pref, up=CARRY_UP_MM)
-                    return {"ratio": ratio, "pitch": pitch, "mast": grasp[0], "pre": pre, "grasp": grasp,
+                    return {"ratio": ratio, "h": h, "pitch": pitch, "mast": grasp[0], "pre": pre, "grasp": grasp,
                             "lift": lift, "retract": retract, "safe": safe, "pre_place": pre_place,
                             "over_table": over, "place": place, "back_off": back_off}
                 except reach_ik.OutOfReach as e:
