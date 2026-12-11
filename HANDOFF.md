@@ -18,14 +18,16 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 
 ## How it runs now
 - viam-server: `viam-server -config ~/Downloads/viam-reach-main.json` + `caffeinate -d`.
-- Local module `reach-simjam-local` -> `run_local.sh` (repo venv: `./setup.sh`).
-  A registry entry `hackathons:reach-simjam` also exists; it is skipped until a
-  build is uploaded.
-- Model: `~/simjam/reach/reach_arm.xml` (copy of `sim/reach_arm.xml`, rebuilt by
-  `sim/build_reach_arm.py`).
-- Restart the local module after code changes, BY PID ONLY:
-  `kill -9 $(pgrep -f reach-simjam-local)` (viam-server restarts it). Never use a
-  pattern like `src/main.py`: it also kills the mujoco-sim module.
+- Module: registry `hackathons:reach-simjam` 0.0.1 (darwin/arm64, built locally with
+  `./build.sh`, uploaded with `viam module upload --version 0.0.1 --platform darwin/arm64
+  dist/archive.tar.gz`). REACH uses version "latest". Verified: 2/2 randomized runs.
+- Model: Viam package `reach-arm-model` 0.0.1 (archive); `reach-arm` mjcf is
+  `${packages.archive.reach-arm-model}/reach_arm.xml`. Rebuild with `sim/build_reach_arm.py`.
+- Local development: `./setup.sh`, then add a local module pointing at `run_local.sh`
+  (remove the registry entry while it's in place; both register the same model).
+- Restart a module process BY PID ONLY: `kill -9 <pid>` from `pgrep -fl reach-simjam`
+  (viam-server restarts it). Never a pattern like `src/main.py`: it also matches
+  the mujoco-sim module.
 
 ## Test remotely (DoCommand on `simjam-test`)
     {"command": "reset", "seed": 101}   -> {"reset": true, "requested": "spice_jar", "layout": {...}}
@@ -42,10 +44,9 @@ and shuffles `spice_jar` / `protein_bar_box` between mid and top (user's choice)
 - Submissions close 4:30 PM.
 
 ## Remaining (in order)
-1. Meshes as a public Viam package `reach-arm-model`; `reach-arm` mjcf ->
-   `${packages.archive.reach-arm-model}/reach_arm.xml`.
-2. Release `hackathons:reach-simjam` 0.0.1, switch REACH to it (version latest),
-   remove `reach-simjam-local`, re-run 2 randomized runs.
+1. (done) model package, module 0.0.1 release.
+2. Make the `reach-arm-model` package public in the app (no CLI flag for it).
 3. Save final machine JSON (with `scene-cam`, `simjam-test`) to
    `machine-configs/mujoco.json`.
 4. README: replace every TODO.
+5. Optional: linux/amd64 build (`viam module build start --version 0.0.2`).
