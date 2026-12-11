@@ -37,6 +37,8 @@ try:
 except ImportError:  # imported with src/models on the path (offline tools, tests)
     import reach_ik
 
+from viam.components.camera import Camera
+
 LOGGER = getLogger(__name__)
 
 # Scene (world frame, mm). Shelf boards: top surfaces; items stand 50 mm in from the front edge.
@@ -48,6 +50,14 @@ ITEMS = {  # name: height (mm), box (needs to face the arm)
     "protein_bar_box": {"h": 150.0, "box": True},
 }
 LOW_SHELF_ITEMS = ("hot_sauce",)  # tall enough for the angled low-shelf grasp
+# Props as configured in sim-world (colour, shape, size) for vision.prop_info.
+PROPS_CFG = {"props": [
+    {"name": "hot_sauce", "type": "cylinder", "size": 0.04, "scale": [1, 1, 4], "color": [0.8, 0.1, 0.05]},
+    {"name": "spice_jar", "type": "cylinder", "size": 0.035, "scale": [1, 1, 2.857], "color": [0.9, 0.6, 0.1]},
+    {"name": "protein_bar_box", "type": "cube", "size": 0.03, "scale": [2, 1, 5], "color": [0.4, 0.2, 0.7]},
+]}
+SHELF_CAM_POSITION_MM = (-500.0, 450.0, 1000.0)  # must match shelf-cam's config (position, target)
+SHELF_CAM_TARGET_MM = (450.0, 0.0, 950.0)
 TABLE = {"x": 250.0, "y": -260.0, "half": 125.0, "top": 700.0}
 
 # Motion parameters, tuned offline (sim/offline tools) and on the live sim.
@@ -90,6 +100,7 @@ class SimJamTest(Generic, EasyResource):
     world: GenericComponent
     arm: Arm
     gripper: Gripper
+    shelf_cam: Optional[Camera] = None
     last_result: Optional[dict] = None
     requested: Optional[str] = None
     layout: Optional[Dict[str, dict]] = None
@@ -104,13 +115,16 @@ class SimJamTest(Generic, EasyResource):
     def validate_config(cls, config: ComponentConfig) -> Tuple[Sequence[str], Sequence[str]]:
         attrs = struct_to_dict(config.attributes)
         return [str(attrs.get("world", "sim-world")), str(attrs.get("arm", "reach-arm")),
-                str(attrs.get("gripper", "reach-gripper"))], []
+                str(attrs.get("gripper", "reach-gripper"))], [str(attrs.get("shelf_cam", "shelf-cam"))]
 
     def reconfigure(self, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> None:
         attrs = struct_to_dict(config.attributes)
         self.world = dependencies[GenericComponent.get_resource_name(str(attrs.get("world", "sim-world")))]
         self.arm = dependencies[Arm.get_resource_name(str(attrs.get("arm", "reach-arm")))]
         self.gripper = dependencies[Gripper.get_resource_name(str(attrs.get("gripper", "reach-gripper")))]
+        self.shelf_cam = dependencies.get(Camera.get_resource_name(str(attrs.get("shelf_cam", "shelf-cam"))))
+        self.cam_position_mm = [float(v) for v in attrs.get("shelf_cam_position_mm", SHELF_CAM_POSITION_MM)]
+        self.cam_target_mm = [float(v) for v in attrs.get("shelf_cam_target_mm", SHELF_CAM_TARGET_MM)]
 
     # ---- scene helpers -------------------------------------------------------------------
 
@@ -252,6 +266,30 @@ class SimJamTest(Generic, EasyResource):
         await self.open()
         await self.move(plan["back_off"])
 
+    # ---- vision ----------------------------------------------------------------------------
+
+    async def locate(self, item: str) -> Optional[List[float]]:
+        """The item's centre in world mm from one shelf-cam RGB-D frame (arm at home), or None."""
+        import cv2
+        import numpy as np
+        try:
+            from models import vision
+        except ImportError:
+            import vision
+        if self.shelf_cam is None:
+            raise RuntimeError("use_vision needs the shelf-cam camera in the config")
+        images, _ = await self.shelf_cam.get_images()
+        by = {i.name: i for i in images}
+        rgb = cv2.cvtColor(cv2.imdecode(np.frombuffer(by["color"].data, np.uint8), cv2.IMREAD_COLOR),
+                           cv2.COLOR_BGR2RGB)
+        depth = np.asarray(by["depth"].bytes_to_depth_array(), np.float32)
+        intr = (await self.shelf_cam.get_properties()).intrinsic_parameters
+        info = vision.prop_info(PROPS_CFG, item)
+        xyz = vision.find_item(rgb, depth, intr, vision.look_at_pose(self.cam_position_mm, self.cam_target_mm),
+                               info["color"], depth_offset_mm=info["depth_offset_mm"],
+                               half_height_mm=info["half_height_mm"])
+        return None if xyz is None else [round(v, 1) for v in xyz]
+
     # ---- planning ------------------------------------------------------------------------
 
     @staticmethod
@@ -322,7 +360,7 @@ class SimJamTest(Generic, EasyResource):
 
     # ---- the task ------------------------------------------------------------------------
 
-    async def run_task(self, item: Optional[str] = None) -> dict:
+    async def run_task(self, item: Optional[str] = None, use_vision: bool = False) -> dict:
         item = item or self.requested
         if item is None:
             item = random.choice(list(ITEMS))
@@ -330,8 +368,19 @@ class SimJamTest(Generic, EasyResource):
             return {"passed": False, "summary": f"unknown item {item!r}; one of {list(ITEMS)}", "metrics": {}}
         before = self.layout or await self.read_layout()
         start = await self.prop_pose(item)
-        shelf = before[item]["shelf"]
-        plan = self.plan(item, start["xyz"], shelf)
+        target_xyz, vision_metrics = start["xyz"], {}
+        if use_vision:  # find the item with shelf-cam instead of the sim's ground truth
+            await self.home()
+            seen = await self.locate(item)
+            vision_metrics = {"vision_xyz": seen, "true_xyz": [round(v, 1) for v in start["xyz"]]}
+            if seen is None:
+                return {"passed": False, "summary": f"vision: {item} not found in the shelf-cam image",
+                        "metrics": vision_metrics}
+            vision_metrics["vision_error_mm"] = round(math.dist(seen, start["xyz"]), 1)
+            target_xyz = seen
+        base = target_xyz[2] - ITEMS[item]["h"] / 2
+        shelf = min(SHELVES, key=lambda s: abs(SHELVES[s] - base))
+        plan = self.plan(item, target_xyz, shelf)
         t0 = time.monotonic()
 
         await self.open()
@@ -342,7 +391,7 @@ class SimJamTest(Generic, EasyResource):
         await self.lift(plan)
         angle = await self.jaw_angle()
         metrics = {"shelf": shelf, "mast_mm": round(plan["mast"], 1), "grasp_angle_rad": round(angle, 3),
-                   "approach_pitch_deg": plan["pitch"]}
+                   "approach_pitch_deg": plan["pitch"], **vision_metrics}
         if not angle > HOLDING_MIN_RAD:  # also catches NaN
             await self.open()
             await self.pre_grasp(plan)
@@ -383,11 +432,11 @@ class SimJamTest(Generic, EasyResource):
             summary = f"fetched {item} but knocked {', '.join(disturbed)}"
         return {"passed": passed, "summary": summary, "metrics": metrics}
 
-    async def run(self, item: Optional[str] = None) -> dict:
+    async def run(self, item: Optional[str] = None, use_vision: bool = False) -> dict:
         """Run the task once, time it, and keep the result for `status`."""
         start = time.monotonic()
         try:
-            result = await self.run_task(item)
+            result = await self.run_task(item, use_vision)
         except Exception as e:
             LOGGER.exception("run_task failed")
             result = {"passed": False, "summary": f"run_task raised {type(e).__name__}: {e}", "metrics": {}}
@@ -414,7 +463,12 @@ class SimJamTest(Generic, EasyResource):
             return await self.reset(int(seed) if seed is not None else None)
         if cmd == "run":
             item = command.get("item")
-            return await self.run(str(item) if item else None)
+            return await self.run(str(item) if item else None, bool(command.get("use_vision", False)))
+        if cmd == "locate":  # vision only, no motion: where shelf-cam sees the item vs the truth
+            item = str(command.get("item") or self.requested)
+            seen, true = await self.locate(item), (await self.prop_pose(item))["xyz"]
+            return {"item": item, "vision_xyz": seen, "true_xyz": [round(v, 1) for v in true],
+                    "vision_error_mm": None if seen is None else round(math.dist(seen, true), 1)}
         if cmd == "status":
             return await self.status()
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run or status.")
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, locate or status.")
